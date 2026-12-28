@@ -6,6 +6,7 @@ from sqlalchemy.orm import Session
 
 from database import SessionLocal
 from models import Sale
+from datetime import date
 
 router = APIRouter(
     prefix="/upload",
@@ -35,10 +36,10 @@ async def upload_csv(
 
     try:
         content = await file.read()
-
         csv_file = io.StringIO(
             content.decode("utf-8-sig")
         )
+        
 
         reader = csv.DictReader(csv_file)
 
@@ -81,6 +82,13 @@ async def upload_csv(
                 quantity = int(row["quantity"])
                 price = float(row["price"])
                 region = row["region"].strip()
+                sale_date_text = (row.get("sale_date") or "").strip()
+                sale_date = (
+                            date.fromisoformat(sale_date_text)
+                            if sale_date_text
+                            else None
+                            )
+
 
                 if not product or not category or not region:
                     raise ValueError("Required text fields cannot be empty")
@@ -99,14 +107,15 @@ async def upload_csv(
                     raise ValueError("Order ID already exists in database")
 
                 sale = Sale(
-                    order_id=order_id,
-                    product=product,
-                    category=category,
-                    quantity=quantity,
-                    price=price,
-                    region=region,
-                    revenue=quantity * price
-                )
+    order_id=order_id,
+    product=product,
+    category=category,
+    quantity=quantity,
+    price=price,
+    region=region,
+    sale_date=sale_date,
+    revenue=quantity * price
+)
 
                 db.add(sale)
                 processed_ids.add(order_id)

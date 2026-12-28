@@ -90,7 +90,8 @@ const handleCreateSale = async (e) => {
       category: newSale.category,
       quantity: Number(newSale.quantity),
       price: Number(newSale.price),
-      region: newSale.region
+      region: newSale.region,
+      sale_date: newSale.sale_date || null
     };
 
     await createSale(saleData);
@@ -118,13 +119,14 @@ const handleCreateSale = async (e) => {
 
     // Reset form
     setNewSale({
-      order_id: '',
-      product: '',
-      category: 'Electronics',
-      quantity: '',
-      price: '',
-      region: 'East'
-    });
+    order_id: '',
+    product: '',
+    category: 'Electronics',
+    quantity: '',
+    price: '',
+    region: 'East',
+    sale_date: ''
+});
 
     setShowForm(false);
 
@@ -133,6 +135,7 @@ const handleCreateSale = async (e) => {
   }
 };
 // Load existing sale data into the form
+
 const handleEditClick = (sale) => {
   setEditingSaleId(sale.id);
 
@@ -142,11 +145,13 @@ const handleEditClick = (sale) => {
     category: sale.category,
     quantity: sale.quantity,
     price: sale.price,
-    region: sale.region
+    region: sale.region,
+    sale_date: sale.sale_date || ''
   });
 
   setShowForm(true);
 };
+
 
 // Update existing sale
 const handleUpdateSale = async (e) => {
@@ -159,7 +164,8 @@ const handleUpdateSale = async (e) => {
       category: newSale.category,
       quantity: Number(newSale.quantity),
       price: Number(newSale.price),
-      region: newSale.region
+      region: newSale.region,
+      sale_date: newSale.sale_date || null
     };
 
     await updateSale(editingSaleId, saleData);
@@ -188,13 +194,14 @@ const handleUpdateSale = async (e) => {
     setShowForm(false);
 
     setNewSale({
-      order_id: '',
-      product: '',
-      category: 'Electronics',
-      quantity: '',
-      price: '',
-      region: 'East'
-    });
+      order_id: sale.order_id,
+      product: sale.product,
+      category: sale.category,
+      quantity: sale.quantity,
+      price: sale.price,
+      region: sale.region,
+      sale_date: sale.sale_date || ''
+});
 
     alert('Sale updated successfully!');
 
@@ -569,6 +576,17 @@ const handleCSVUpload = async (e) => {
       <option value="North">North</option>
       <option value="South">South</option>
     </select>
+    <input
+      type="date"
+      value={newSale.sale_date}
+      onChange={(e) =>
+        setNewSale({
+            ...newSale,
+            sale_date: e.target.value
+        })
+    }
+    aria-label="Sale Date"
+/>
 
     <button type="submit">
   {editingSaleId ? 'Update Sale' : 'Save Sale'}
@@ -644,6 +662,7 @@ const handleCSVUpload = async (e) => {
                 <th>Quantity</th>
                 <th>Price</th>
                 <th>Region</th>
+                <th>Sale Date</th>
                 <th>Revenue</th>
                 <th>Action</th>
               </tr>
@@ -658,6 +677,14 @@ const handleCSVUpload = async (e) => {
                   <td>{item.quantity}</td>
                   <td>₹{item.price.toLocaleString('en-IN')}</td>
                   <td>{item.region}</td>
+                  <td>{item.sale_date
+                      ? new Date(`${item.sale_date}T00:00:00`).toLocaleDateString('en-IN', {
+                      day: '2-digit',
+                      month: 'short',
+                      year: 'numeric'
+                      })
+                      : '—'}
+                  </td>
                   <td className="revenue-cell">
                     ₹{item.revenue.toLocaleString('en-IN')}
                   </td>

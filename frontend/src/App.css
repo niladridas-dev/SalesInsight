@@ -644,3 +644,7 @@ table td {
     outline: 2px solid #818cf8;
     outline-offset: 3px;
 }
+.sale-form input[type="date"] {
+    color-scheme: dark;
+    cursor: pointer;
+}
