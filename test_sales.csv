@@ -1,0 +1,5 @@
+order_id,product,category,quantity,price,region
+1010,Wireless Mouse,Accessories,4,800,East
+1011,Mechanical Keyboard,Accessories,2,2500,West
+1012,Gaming Monitor,Electronics,1,18000,North
+1013,Webcam Pro,Electronics,3,4500,South
