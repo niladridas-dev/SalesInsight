@@ -36,6 +36,9 @@ async def upload_csv(
 
     try:
         content = await file.read()
+        print("Uploaded filename:", file.filename)
+        print("Uploaded file size:", len(content))
+        print("Uploaded content:", repr(content[:200]))
         csv_file = io.StringIO(
             content.decode("utf-8-sig")
         )
