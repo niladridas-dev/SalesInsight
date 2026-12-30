@@ -1,6 +1,6 @@
 from fastapi import APIRouter, Depends
 from sqlalchemy.orm import Session
-from sqlalchemy import func
+from sqlalchemy import func, extract
 
 from database import SessionLocal
 from models import Sale
@@ -103,6 +103,33 @@ def get_region_analytics(db: Session = Depends(get_db)):
     return [
         {
             "region": result.region,
+            "total_revenue": result.total_revenue
+        }
+        for result in results
+    ]
+
+# GET: Monthly Revenue Analytics
+@router.get("/monthly-revenue")
+def get_monthly_revenue(db: Session = Depends(get_db)):
+
+    results = db.query(
+        extract("year", Sale.sale_date).label("year"),
+        extract("month", Sale.sale_date).label("month"),
+        func.sum(Sale.revenue).label("total_revenue")
+    ).filter(
+        Sale.sale_date.isnot(None)
+    ).group_by(
+        extract("year", Sale.sale_date),
+        extract("month", Sale.sale_date)
+    ).order_by(
+        extract("year", Sale.sale_date),
+        extract("month", Sale.sale_date)
+    ).all()
+
+    return [
+        {
+            "year": int(result.year),
+            "month": int(result.month),
             "total_revenue": result.total_revenue
         }
         for result in results

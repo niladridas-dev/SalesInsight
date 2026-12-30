@@ -9,7 +9,8 @@ import {
   createSale,
   updateSale,
   deleteSale,
-  uploadCSV
+  uploadCSV,
+  getMonthlyRevenue
 } from './services/api';
 
 import {
@@ -35,6 +36,7 @@ function App() {
   const [products, setProducts] = useState([]);
   const [categories, setCategories] = useState([]);
   const [regions, setRegions] = useState([]);
+  const [monthlyRevenue, setMonthlyRevenue] = useState([]);
 
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -102,19 +104,23 @@ const handleCreateSale = async (e) => {
       productData,
       categoryData,
       regionData,
-      salesData
+      salesData,
+      monthlyRevenueData
     ] = await Promise.all([
       getSalesSummary(),
       getProductAnalytics(),
       getCategoryAnalytics(),
       getRegionAnalytics(),
-      getAllSales()
+      getAllSales(),
+      getMonthlyRevenue()
     ]);
 
     setSummary(summaryData);
     setProducts(productData);
     setCategories(categoryData);
     setRegions(regionData);
+    setMonthlyRevenue(monthlyRevenueData);
+    console.log("Monthly Revenue Data:", monthlyRevenueData);
     setSales(salesData);
 
     // Reset form
@@ -300,38 +306,45 @@ const handleCSVUpload = async (e) => {
 
     e.target.value = '';
 };
-  useEffect(() => {
-    const fetchDashboardData = async () => {
-      try {
-        const [
-          summaryData,
-          productData,
-          categoryData,
-          regionData,
-          salesData
-        ] = await Promise.all([
-          getSalesSummary(),
-          getProductAnalytics(),
-          getCategoryAnalytics(),
-          getRegionAnalytics(),
-          getAllSales()
-    ]);
+  
+useEffect(() => {
+  const fetchDashboardData = async () => {
+    try {
+      const [
+        summaryData,
+        productData,
+        categoryData,
+        regionData,
+        salesData,
+        monthlyRevenueData
+      ] = await Promise.all([
+        getSalesSummary(),
+        getProductAnalytics(),
+        getCategoryAnalytics(),
+        getRegionAnalytics(),
+        getAllSales(),
+        getMonthlyRevenue()
+      ]);
 
-    setSummary(summaryData);
-    setProducts(productData);
-    setCategories(categoryData);
-    setRegions(regionData);
-    setSales(salesData);
+      setSummary(summaryData);
+      setProducts(productData);
+      setCategories(categoryData);
+      setRegions(regionData);
+      setSales(salesData);
+      setMonthlyRevenue(monthlyRevenueData);
 
-      } catch (err) {
-        setError(err.message);
-      } finally {
-        setLoading(false);
-      }
-    };
+      console.log("Monthly Revenue Data:", monthlyRevenueData);
 
-    fetchDashboardData();
-  }, []);
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  fetchDashboardData();
+}, []);
+
 
   if (loading) {
     return <h2>Loading SalesInsight Dashboard...</h2>;
@@ -427,6 +440,58 @@ const handleCSVUpload = async (e) => {
             </BarChart>
           </ResponsiveContainer>
         </div>
+        <div className="chart-card">
+          <h3>Monthly Revenue Analysis</h3>
+
+          <ResponsiveContainer width="100%" height={300}>
+          <BarChart
+                data={monthlyRevenue.map((item) => ({
+                ...item,
+                  month_label: new Date(
+                  item.year,
+                  item.month - 1
+              ).toLocaleString('en-IN', {
+                  month: 'short',
+                  year: 'numeric'
+          })
+      }))}
+    >
+      <CartesianGrid
+        strokeDasharray="3 3"
+        stroke="#334155"
+      />
+
+      <XAxis
+        dataKey="month_label"
+        stroke="#94a3b8"
+      />
+
+      <YAxis
+        stroke="#94a3b8"
+        tickFormatter={(value) =>
+          `₹${Number(value).toLocaleString('en-IN')}`
+        }
+      />
+
+      <Tooltip
+        formatter={(value) =>
+          `₹${Number(value).toLocaleString('en-IN')}`
+        }
+        contentStyle={{
+          backgroundColor: '#151e30',
+          border: '1px solid #334155',
+          color: '#fff'
+        }}
+      />
+
+      <Bar
+        dataKey="total_revenue"
+        fill="#10b981"
+        radius={[5, 5, 0, 0]}
+      />
+    </BarChart>
+  </ResponsiveContainer>
+</div>
 
         {/* Category Revenue Chart */}
         <div className="analytics-card">

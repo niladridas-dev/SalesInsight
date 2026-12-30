@@ -123,3 +123,15 @@ export const uploadCSV = async (file) => {
 
     return await response.json();
 };
+
+
+// Get Monthly Revenue Analytics
+export const getMonthlyRevenue = async () => {
+  const response = await fetch(`${API_URL}/analytics/monthly-revenue`);
+
+  if (!response.ok) {
+    throw new Error('Failed to fetch monthly revenue');
+  }
+
+  return response.json();
+};
