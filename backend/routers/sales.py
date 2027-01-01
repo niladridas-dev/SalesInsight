@@ -4,6 +4,8 @@ from sqlalchemy.orm import Session
 from database import SessionLocal
 from models import Sale
 from schemas import SaleCreate, SaleResponse
+from datetime import date
+from typing import Optional
 
 router = APIRouter(
     prefix="/sales",
@@ -47,27 +49,31 @@ def create_sale(sale: SaleCreate, db: Session = Depends(get_db)):
     return new_sale
 
 
-# READ: Get all sales
+
+# READ: Get all sales with Date Filtering
 @router.get("/", response_model=list[SaleResponse])
-def get_sales(db: Session = Depends(get_db)):
-    return db.query(Sale).all()
+def get_sales(
+    start_date: Optional[date] = None,
+    end_date: Optional[date] = None,
+    db: Session = Depends(get_db)
+):
 
-
-# READ: Get one sale
-@router.get("/{sale_id}", response_model=SaleResponse)
-def get_sale(sale_id: int, db: Session = Depends(get_db)):
-
-    sale = db.query(Sale).filter(
-        Sale.id == sale_id
-    ).first()
-
-    if not sale:
+    if start_date and end_date and start_date > end_date:
         raise HTTPException(
-            status_code=404,
-            detail="Sale not found"
+            status_code=400,
+            detail="Start date cannot be after end date"
         )
 
-    return sale
+    query = db.query(Sale)
+
+    if start_date:
+        query = query.filter(Sale.sale_date >= start_date)
+
+    if end_date:
+        query = query.filter(Sale.sale_date <= end_date)
+
+    return query.all()
+
 
 
 # UPDATE: Update a sale

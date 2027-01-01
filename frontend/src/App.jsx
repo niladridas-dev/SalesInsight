@@ -38,6 +38,11 @@ function App() {
   const [regions, setRegions] = useState([]);
   const [monthlyRevenue, setMonthlyRevenue] = useState([]);
 
+  // Date Range Filter States
+const [dateFilter, setDateFilter] = useState('All Time');
+const [startDate, setStartDate] = useState('');
+const [endDate, setEndDate] = useState('');
+
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [searchTerm, setSearchTerm] = useState('');
@@ -61,6 +66,55 @@ const [editingSaleId, setEditingSaleId] = useState(null);
 const [theme, setTheme] = useState(
     localStorage.getItem('salesinsight-theme') || 'dark'
 );
+
+// Format date as YYYY-MM-DD using local time
+const formatLocalDate = (date) => {
+  const year = date.getFullYear();
+  const month = String(date.getMonth() + 1).padStart(2, '0');
+  const day = String(date.getDate()).padStart(2, '0');
+
+  return `${year}-${month}-${day}`;
+};
+
+// Handle date filter selection
+const handleDateFilterChange = (value) => {
+  setDateFilter(value);
+
+  const today = new Date();
+  let start = new Date(today);
+  let end = new Date(today);
+
+  switch (value) {
+    case 'All Time':
+      setStartDate('');
+      setEndDate('');
+      return;
+
+    case 'Today':
+      break;
+
+    case 'Last 7 Days':
+      start.setDate(today.getDate() - 6);
+      break;
+
+    case 'Last 30 Days':
+      start.setDate(today.getDate() - 29);
+      break;
+
+    case 'This Month':
+      start = new Date(today.getFullYear(), today.getMonth(), 1);
+      break;
+
+    case 'Custom Range':
+      return;
+
+    default:
+      return;
+  }
+
+  setStartDate(formatLocalDate(start));
+  setEndDate(formatLocalDate(end));
+};
 
 useEffect(() => {
     document.documentElement.setAttribute('data-theme', theme);
@@ -310,6 +364,9 @@ const handleCSVUpload = async (e) => {
 useEffect(() => {
   const fetchDashboardData = async () => {
     try {
+      setLoading(true);
+      setError('');
+
       const [
         summaryData,
         productData,
@@ -318,12 +375,12 @@ useEffect(() => {
         salesData,
         monthlyRevenueData
       ] = await Promise.all([
-        getSalesSummary(),
-        getProductAnalytics(),
-        getCategoryAnalytics(),
-        getRegionAnalytics(),
-        getAllSales(),
-        getMonthlyRevenue()
+        getSalesSummary(startDate, endDate),
+        getProductAnalytics(startDate, endDate),
+        getCategoryAnalytics(startDate, endDate),
+        getRegionAnalytics(startDate, endDate),
+        getAllSales(startDate, endDate),
+        getMonthlyRevenue(startDate, endDate)
       ]);
 
       setSummary(summaryData);
@@ -333,8 +390,6 @@ useEffect(() => {
       setSales(salesData);
       setMonthlyRevenue(monthlyRevenueData);
 
-      console.log("Monthly Revenue Data:", monthlyRevenueData);
-
     } catch (err) {
       setError(err.message);
     } finally {
@@ -343,7 +398,8 @@ useEffect(() => {
   };
 
   fetchDashboardData();
-}, []);
+
+}, [startDate, endDate]);
 
 
   if (loading) {
@@ -375,6 +431,54 @@ useEffect(() => {
         <p>Business Sales Analytics Dashboard</p>
       </header>
 
+      {/* Date Range Filter */}
+<div className="date-filter-container">
+
+  <label htmlFor="dateFilter">Date Range:</label>
+
+  <select
+    id="dateFilter"
+    value={dateFilter}
+    onChange={(e) => handleDateFilterChange(e.target.value)}
+  >
+    <option value="All Time">All Time</option>
+    <option value="Today">Today</option>
+    <option value="Last 7 Days">Last 7 Days</option>
+    <option value="Last 30 Days">Last 30 Days</option>
+    <option value="This Month">This Month</option>
+    <option value="Custom Range">Custom Range</option>
+  </select>
+
+  {dateFilter === 'Custom Range' && (
+    <div className="custom-date-inputs">
+
+      <div>
+        <label htmlFor="startDate">From:</label>
+        <input
+          type="date"
+          id="startDate"
+          value={startDate}
+          max={endDate || undefined}
+          onChange={(e) => setStartDate(e.target.value)}
+        />
+      </div>
+
+      <div>
+        <label htmlFor="endDate">To:</label>
+        <input
+          type="date"
+          id="endDate"
+          value={endDate}
+          min={startDate || undefined}
+          onChange={(e) => setEndDate(e.target.value)}
+        />
+      </div>
+
+    </div>
+  )}
+
+</div>
+
       {/* KPI Cards */}
       <section className="summary-section">
 
@@ -404,70 +508,76 @@ useEffect(() => {
       <section className="analytics-section">
 
         <div className="analytics-card">
-          <h2>Product Revenue Analysis</h2>
+  <h2>Product Revenue Analysis</h2>
 
-          <ResponsiveContainer width="100%" height={300}>
-            <BarChart data={products} layout="vertical">
+  <ResponsiveContainer width="100%" height={300}>
+    <BarChart data={products} layout="vertical">
 
-              <CartesianGrid strokeDasharray="3 3" stroke="#334155" />
+      <CartesianGrid
+        strokeDasharray="3 3"
+        stroke={theme === 'dark' ? '#334155' : '#e2e8f0'}
+      />
 
-              <XAxis type="number" stroke="#94a3b8" />
+      <XAxis
+        type="number"
+        stroke={theme === 'dark' ? '#94a3b8' : '#475569'}
+      />
 
-              <YAxis
-                dataKey="product"
-                type="category"
-                stroke="#94a3b8"
-                width={90}
-              />
+      <YAxis
+        dataKey="product"
+        type="category"
+        stroke={theme === 'dark' ? '#94a3b8' : '#475569'}
+        width={90}
+      />
 
-              <Tooltip
-                formatter={(value) =>
-                  `₹${Number(value).toLocaleString('en-IN')}`
-                }
-                contentStyle={{
-                  backgroundColor: '#151e30',
-                  border: '1px solid #334155',
-                  color: '#fff'
-                }}
-              />
+      <Tooltip
+        formatter={(value) =>
+          `₹${Number(value).toLocaleString('en-IN')}`
+        }
+        contentStyle={{
+          backgroundColor: theme === 'dark' ? '#151e30' : '#ffffff',
+          border: `1px solid ${theme === 'dark' ? '#334155' : '#e2e8f0'}`,
+          color: theme === 'dark' ? '#ffffff' : '#1e293b'
+        }}
+      />
 
-              <Bar
-                dataKey="total_revenue"
-                fill="#3b82f6"
-                radius={[0, 5, 5, 0]}
-              />
+      <Bar
+        dataKey="total_revenue"
+        fill="#3b82f6"
+        radius={[0, 5, 5, 0]}
+      />
 
-            </BarChart>
-          </ResponsiveContainer>
-        </div>
+    </BarChart>
+  </ResponsiveContainer>
+</div>
         <div className="chart-card">
-          <h3>Monthly Revenue Analysis</h3>
+  <h3>Monthly Revenue Analysis</h3>
 
-          <ResponsiveContainer width="100%" height={300}>
-          <BarChart
-                data={monthlyRevenue.map((item) => ({
-                ...item,
-                  month_label: new Date(
-                  item.year,
-                  item.month - 1
-              ).toLocaleString('en-IN', {
-                  month: 'short',
-                  year: 'numeric'
-          })
+  <ResponsiveContainer width="100%" height={300}>
+    <BarChart
+      data={monthlyRevenue.map((item) => ({
+        ...item,
+        month_label: new Date(
+          item.year,
+          item.month - 1
+        ).toLocaleString('en-IN', {
+          month: 'short',
+          year: 'numeric'
+        })
       }))}
     >
       <CartesianGrid
         strokeDasharray="3 3"
-        stroke="#334155"
+        stroke={theme === 'dark' ? '#334155' : '#e2e8f0'}
       />
 
       <XAxis
         dataKey="month_label"
-        stroke="#94a3b8"
+        stroke={theme === 'dark' ? '#94a3b8' : '#475569'}
       />
 
       <YAxis
-        stroke="#94a3b8"
+        stroke={theme === 'dark' ? '#94a3b8' : '#475569'}
         tickFormatter={(value) =>
           `₹${Number(value).toLocaleString('en-IN')}`
         }
@@ -478,9 +588,9 @@ useEffect(() => {
           `₹${Number(value).toLocaleString('en-IN')}`
         }
         contentStyle={{
-          backgroundColor: '#151e30',
-          border: '1px solid #334155',
-          color: '#fff'
+          backgroundColor: theme === 'dark' ? '#151e30' : '#ffffff',
+          border: `1px solid ${theme === 'dark' ? '#334155' : '#e2e8f0'}`,
+          color: theme === 'dark' ? '#ffffff' : '#1e293b'
         }}
       />
 

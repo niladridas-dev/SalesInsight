@@ -1,8 +1,25 @@
 const API_URL = "http://127.0.0.1:8000";
 
+// Build date range query parameters
+const getDateQuery = (startDate, endDate) => {
+    const params = new URLSearchParams();
+
+    if (startDate) {
+        params.append('start_date', startDate);
+    }
+
+    if (endDate) {
+        params.append('end_date', endDate);
+    }
+
+    const query = params.toString();
+
+    return query ? `?${query}` : '';
+};
+
 // Fetch sales summary
-export const getSalesSummary = async () => {
-    const response = await fetch(`${API_URL}/analytics/summary`);
+export const getSalesSummary = async (startDate, endDate) => {
+    const response = await fetch(`${API_URL}/analytics/summary${getDateQuery(startDate, endDate)}`);
 
     if (!response.ok) {
         throw new Error("Failed to fetch sales summary");
@@ -12,8 +29,8 @@ export const getSalesSummary = async () => {
 };
 
 // Fetch product analytics
-export const getProductAnalytics = async () => {
-    const response = await fetch(`${API_URL}/analytics/products`);
+export const getProductAnalytics = async (startDate, endDate) => {
+    const response = await fetch(`${API_URL}/analytics/products${getDateQuery(startDate, endDate)}`);
 
     if (!response.ok) {
         throw new Error("Failed to fetch product analytics");
@@ -23,8 +40,8 @@ export const getProductAnalytics = async () => {
 };
 
 // Fetch category analytics
-export const getCategoryAnalytics = async () => {
-    const response = await fetch(`${API_URL}/analytics/categories`);
+export const getCategoryAnalytics = async (startDate, endDate) => {
+    const response = await fetch(`${API_URL}/analytics/categories${getDateQuery(startDate, endDate)}`);
 
     if (!response.ok) {
         throw new Error("Failed to fetch category analytics");
@@ -34,8 +51,8 @@ export const getCategoryAnalytics = async () => {
 };
 
 // Fetch region analytics
-export const getRegionAnalytics = async () => {
-    const response = await fetch(`${API_URL}/analytics/regions`);
+export const getRegionAnalytics = async (startDate, endDate) => {
+    const response = await fetch(`${API_URL}/analytics/regions${getDateQuery(startDate, endDate)}`);
 
     if (!response.ok) {
         throw new Error("Failed to fetch region analytics");
@@ -45,8 +62,8 @@ export const getRegionAnalytics = async () => {
 };
 
 // Fetch all sales records
-export const getAllSales = async () => {
-    const response = await fetch(`${API_URL}/sales/`);
+export const getAllSales = async (startDate, endDate) => {
+    const response = await fetch(`${API_URL}/sales/${getDateQuery(startDate, endDate)}`);
 
     if (!response.ok) {
         throw new Error("Failed to fetch sales records");
@@ -126,8 +143,8 @@ export const uploadCSV = async (file) => {
 
 
 // Get Monthly Revenue Analytics
-export const getMonthlyRevenue = async () => {
-  const response = await fetch(`${API_URL}/analytics/monthly-revenue`);
+export const getMonthlyRevenue = async (startDate, endDate) => {
+  const response = await fetch(`${API_URL}/analytics/monthly-revenue${getDateQuery(startDate, endDate)}`);
 
   if (!response.ok) {
     throw new Error('Failed to fetch monthly revenue');

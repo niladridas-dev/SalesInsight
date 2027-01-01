@@ -1,9 +1,11 @@
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
 from sqlalchemy import func, extract
 
 from database import SessionLocal
 from models import Sale
+from datetime import date
+from typing import Optional
 
 router = APIRouter(
     prefix="/analytics",
@@ -20,17 +22,38 @@ def get_db():
         db.close()
 
 
-# GET: Sales Summary
+
+# GET: Sales Summary with Date Filtering
 @router.get("/summary")
-def get_sales_summary(db: Session = Depends(get_db)):
+def get_sales_summary(
+    start_date: Optional[date] = None,
+    end_date: Optional[date] = None,
+    db: Session = Depends(get_db)
+):
 
-    total_orders = db.query(func.count(Sale.id)).scalar() or 0
+    if start_date and end_date and start_date > end_date:
+        raise HTTPException(
+            status_code=400,
+            detail="Start date cannot be after end date"
+        )
 
-    total_revenue = db.query(
+    query = db.query(Sale)
+
+    if start_date:
+        query = query.filter(Sale.sale_date >= start_date)
+
+    if end_date:
+        query = query.filter(Sale.sale_date <= end_date)
+
+    total_orders = query.with_entities(
+        func.count(Sale.id)
+    ).scalar() or 0
+
+    total_revenue = query.with_entities(
         func.sum(Sale.revenue)
     ).scalar() or 0
 
-    total_quantity = db.query(
+    total_quantity = query.with_entities(
         func.sum(Sale.quantity)
     ).scalar() or 0
 
@@ -45,14 +68,34 @@ def get_sales_summary(db: Session = Depends(get_db)):
         "average_order_value": average_order_value
     }
 
-# GET: Product-wise Revenue
-@router.get("/products")
-def get_product_analytics(db: Session = Depends(get_db)):
 
-    results = db.query(
+
+# GET: Product-wise Revenue with Date Filtering
+@router.get("/products")
+def get_product_analytics(
+    start_date: Optional[date] = None,
+    end_date: Optional[date] = None,
+    db: Session = Depends(get_db)
+):
+
+    if start_date and end_date and start_date > end_date:
+        raise HTTPException(
+            status_code=400,
+            detail="Start date cannot be after end date"
+        )
+
+    query = db.query(
         Sale.product,
         func.sum(Sale.revenue).label("total_revenue")
-    ).group_by(
+    )
+
+    if start_date:
+        query = query.filter(Sale.sale_date >= start_date)
+
+    if end_date:
+        query = query.filter(Sale.sale_date <= end_date)
+
+    results = query.group_by(
         Sale.product
     ).order_by(
         func.sum(Sale.revenue).desc()
@@ -66,14 +109,34 @@ def get_product_analytics(db: Session = Depends(get_db)):
         for result in results
     ]
 
-# GET: Category-wise Revenue
-@router.get("/categories")
-def get_category_analytics(db: Session = Depends(get_db)):
 
-    results = db.query(
+
+# GET: Category-wise Revenue with Date Filtering
+@router.get("/categories")
+def get_category_analytics(
+    start_date: Optional[date] = None,
+    end_date: Optional[date] = None,
+    db: Session = Depends(get_db)
+):
+
+    if start_date and end_date and start_date > end_date:
+        raise HTTPException(
+            status_code=400,
+            detail="Start date cannot be after end date"
+        )
+
+    query = db.query(
         Sale.category,
         func.sum(Sale.revenue).label("total_revenue")
-    ).group_by(
+    )
+
+    if start_date:
+        query = query.filter(Sale.sale_date >= start_date)
+
+    if end_date:
+        query = query.filter(Sale.sale_date <= end_date)
+
+    results = query.group_by(
         Sale.category
     ).order_by(
         func.sum(Sale.revenue).desc()
@@ -87,14 +150,34 @@ def get_category_analytics(db: Session = Depends(get_db)):
         for result in results
     ]
 
-# GET: Region-wise Revenue
-@router.get("/regions")
-def get_region_analytics(db: Session = Depends(get_db)):
 
-    results = db.query(
+
+# GET: Region-wise Revenue with Date Filtering
+@router.get("/regions")
+def get_region_analytics(
+    start_date: Optional[date] = None,
+    end_date: Optional[date] = None,
+    db: Session = Depends(get_db)
+):
+
+    if start_date and end_date and start_date > end_date:
+        raise HTTPException(
+            status_code=400,
+            detail="Start date cannot be after end date"
+        )
+
+    query = db.query(
         Sale.region,
         func.sum(Sale.revenue).label("total_revenue")
-    ).group_by(
+    )
+
+    if start_date:
+        query = query.filter(Sale.sale_date >= start_date)
+
+    if end_date:
+        query = query.filter(Sale.sale_date <= end_date)
+
+    results = query.group_by(
         Sale.region
     ).order_by(
         func.sum(Sale.revenue).desc()
@@ -108,17 +191,37 @@ def get_region_analytics(db: Session = Depends(get_db)):
         for result in results
     ]
 
-# GET: Monthly Revenue Analytics
-@router.get("/monthly-revenue")
-def get_monthly_revenue(db: Session = Depends(get_db)):
 
-    results = db.query(
+
+# GET: Monthly Revenue Analytics with Date Filtering
+@router.get("/monthly-revenue")
+def get_monthly_revenue(
+    start_date: Optional[date] = None,
+    end_date: Optional[date] = None,
+    db: Session = Depends(get_db)
+):
+
+    if start_date and end_date and start_date > end_date:
+        raise HTTPException(
+            status_code=400,
+            detail="Start date cannot be after end date"
+        )
+
+    query = db.query(
         extract("year", Sale.sale_date).label("year"),
         extract("month", Sale.sale_date).label("month"),
         func.sum(Sale.revenue).label("total_revenue")
     ).filter(
         Sale.sale_date.isnot(None)
-    ).group_by(
+    )
+
+    if start_date:
+        query = query.filter(Sale.sale_date >= start_date)
+
+    if end_date:
+        query = query.filter(Sale.sale_date <= end_date)
+
+    results = query.group_by(
         extract("year", Sale.sale_date),
         extract("month", Sale.sale_date)
     ).order_by(
@@ -134,3 +237,4 @@ def get_monthly_revenue(db: Session = Depends(get_db)):
         }
         for result in results
     ]
+
