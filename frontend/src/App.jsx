@@ -191,6 +191,64 @@ const filteredSales = sales.filter((item) => {
 
   return matchesSearch && matchesCategory && matchesRegion;
 });
+
+
+const handleExportCSV = () => {
+  if (filteredSales.length === 0) {
+    alert('No sales records available to export.');
+    return;
+  }
+
+  const headers = [
+    'Order ID',
+    'Product',
+    'Category',
+    'Quantity',
+    'Price',
+    'Region',
+    'Sale Date',
+    'Revenue'
+  ];
+
+  const rows = filteredSales.map((item) => [
+    item.order_id,
+    item.product,
+    item.category,
+    item.quantity,
+    item.price,
+    item.region,
+    item.sale_date || '',
+    item.revenue
+  ]);
+
+  const csvContent = [
+    headers,
+    ...rows
+  ]
+    .map((row) =>
+      row.map((value) =>
+        `"${String(value ?? '').replace(/"/g, '""')}"`
+      ).join(',')
+    )
+    .join('\n');
+
+  const blob = new Blob([csvContent], {
+    type: 'text/csv;charset=utf-8;'
+  });
+
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement('a');
+
+  link.href = url;
+  link.download = 'salesinsight-export.csv';
+
+  document.body.appendChild(link);
+  link.click();
+  document.body.removeChild(link);
+
+  URL.revokeObjectURL(url);
+};
+
 // Handle new sale submission
 const handleCreateSale = async (e) => {
   e.preventDefault();
@@ -946,16 +1004,27 @@ useEffect(() => {
   </button>
 
 </div>
-        <div className="table-header">
-          <div>
-            <h2>Sales Records</h2>
-            <p>Manage and monitor all sales transactions.</p>
-          </div>
+        
+<div className="table-header">
+  <div>
+    <h2>Sales Records</h2>
+    <p>Manage and monitor all sales transactions.</p>
+  </div>
 
-          <span className="record-count">
-            {sales.length} Records
-          </span>
-        </div>
+  <div className="table-actions">
+    <span className="record-count">
+      {filteredSales.length} Records
+    </span>
+
+    <button
+      className="export-button"
+      onClick={handleExportCSV}
+    >
+      Export CSV
+    </button>
+  </div>
+</div>
+
 
         <div className="table-container">
           <table>
