@@ -1,3 +1,6 @@
+import DatePicker from 'react-datepicker';
+import 'react-datepicker/dist/react-datepicker.css';
+
 import { useEffect, useState } from 'react';
 
 import {
@@ -42,6 +45,15 @@ function App() {
 const [dateFilter, setDateFilter] = useState('All Time');
 const [startDate, setStartDate] = useState('');
 const [endDate, setEndDate] = useState('');
+
+// Custom date dropdown states
+const [startDay, setStartDay] = useState('');
+const [startMonth, setStartMonth] = useState('');
+const [startYear, setStartYear] = useState('');
+
+const [endDay, setEndDay] = useState('');
+const [endMonth, setEndMonth] = useState('');
+const [endYear, setEndYear] = useState('');
 
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -114,6 +126,50 @@ const handleDateFilterChange = (value) => {
 
   setStartDate(formatLocalDate(start));
   setEndDate(formatLocalDate(end));
+};
+
+// Get number of days in the selected month
+const getDaysInMonth = (month, year) => {
+  if (!month || !year) return 31;
+
+  return new Date(Number(year), Number(month), 0).getDate();
+};
+
+// Handle individual Day, Month and Year selections
+const handleCustomDateChange = (type, part, value) => {
+  const isStart = type === 'start';
+
+  let day = isStart ? startDay : endDay;
+  let month = isStart ? startMonth : endMonth;
+  let year = isStart ? startYear : endYear;
+
+  if (part === 'day') day = value;
+  if (part === 'month') month = value;
+  if (part === 'year') year = value;
+
+  const setDay = isStart ? setStartDay : setEndDay;
+  const setMonth = isStart ? setStartMonth : setEndMonth;
+  const setYear = isStart ? setStartYear : setEndYear;
+  const setDate = isStart ? setStartDate : setEndDate;
+
+  // Limit the selected day when changing month or year
+  const maxDays = getDaysInMonth(month, year);
+
+  if (day && Number(day) > maxDays) {
+    day = String(maxDays);
+  }
+
+  setDay(day);
+  setMonth(month);
+  setYear(year);
+
+  // Build YYYY-MM-DD only when all three values are selected
+  if (day && month && year) {
+    const formattedDate = `${year}-${month.padStart(2, '0')}-${day.padStart(2, '0')}`;
+    setDate(formattedDate);
+  } else {
+    setDate('');
+  }
 };
 
 useEffect(() => {
@@ -450,32 +506,106 @@ useEffect(() => {
   </select>
 
   {dateFilter === 'Custom Range' && (
-    <div className="custom-date-inputs">
+  <div className="custom-date-inputs">
 
-      <div>
-        <label htmlFor="startDate">From:</label>
-        <input
-          type="date"
-          id="startDate"
-          value={startDate}
-          max={endDate || undefined}
-          onChange={(e) => setStartDate(e.target.value)}
-        />
-      </div>
+    {/* From Date */}
+    <div className="date-group">
+      <label>From:</label>
 
-      <div>
-        <label htmlFor="endDate">To:</label>
-        <input
-          type="date"
-          id="endDate"
-          value={endDate}
-          min={startDate || undefined}
-          onChange={(e) => setEndDate(e.target.value)}
-        />
-      </div>
+      <select
+        value={startDay}
+        onChange={(e) => handleCustomDateChange('start', 'day', e.target.value)}
+      >
+        <option value="">Day</option>
+        {Array.from(
+          { length: getDaysInMonth(startMonth, startYear) },
+          (_, i) => i + 1
+        ).map(day => (
+          <option key={day} value={String(day)}>
+            {day}
+          </option>
+        ))}
+      </select>
 
+      <select
+        value={startMonth}
+        onChange={(e) => handleCustomDateChange('start', 'month', e.target.value)}
+      >
+        <option value="">Month</option>
+        {[
+          'January', 'February', 'March', 'April',
+          'May', 'June', 'July', 'August',
+          'September', 'October', 'November', 'December'
+        ].map((month, index) => (
+          <option key={month} value={String(index + 1).padStart(2, '0')}>
+            {month}
+          </option>
+        ))}
+      </select>
+
+      <select
+        value={startYear}
+        onChange={(e) => handleCustomDateChange('start', 'year', e.target.value)}
+      >
+        <option value="">Year</option>
+        {Array.from({ length: 41 }, (_, i) => 2000 + i).map(year => (
+          <option key={year} value={String(year)}>
+            {year}
+          </option>
+        ))}
+      </select>
     </div>
-  )}
+
+    {/* To Date */}
+    <div className="date-group">
+      <label>To:</label>
+
+      <select
+        value={endDay}
+        onChange={(e) => handleCustomDateChange('end', 'day', e.target.value)}
+      >
+        <option value="">Day</option>
+        {Array.from(
+          { length: getDaysInMonth(endMonth, endYear) },
+          (_, i) => i + 1
+        ).map(day => (
+          <option key={day} value={String(day)}>
+            {day}
+          </option>
+        ))}
+      </select>
+
+      <select
+        value={endMonth}
+        onChange={(e) => handleCustomDateChange('end', 'month', e.target.value)}
+      >
+        <option value="">Month</option>
+        {[
+          'January', 'February', 'March', 'April',
+          'May', 'June', 'July', 'August',
+          'September', 'October', 'November', 'December'
+        ].map((month, index) => (
+          <option key={month} value={String(index + 1).padStart(2, '0')}>
+            {month}
+          </option>
+        ))}
+      </select>
+
+      <select
+        value={endYear}
+        onChange={(e) => handleCustomDateChange('end', 'year', e.target.value)}
+      >
+        <option value="">Year</option>
+        {Array.from({ length: 41 }, (_, i) => 2000 + i).map(year => (
+          <option key={year} value={String(year)}>
+            {year}
+          </option>
+        ))}
+      </select>
+    </div>
+
+  </div>
+)}
 
 </div>
 
