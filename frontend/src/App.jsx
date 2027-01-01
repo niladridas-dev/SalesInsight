@@ -128,6 +128,43 @@ const handleDateFilterChange = (value) => {
   setEndDate(formatLocalDate(end));
 };
 
+
+// Format KPI percentage comparison
+const getPercentageDisplay = (metric) => {
+  if (!summary?.percentage_change) {
+    return null;
+  }
+
+  const change = summary.percentage_change[metric];
+
+  if (change === null || change === undefined) {
+    return {
+      text: 'No previous data',
+      className: 'no-change'
+    };
+  }
+
+  if (change > 0) {
+    return {
+      text: `↑ ${change}%`,
+      className: 'positive-change'
+    };
+  }
+
+  if (change < 0) {
+    return {
+      text: `↓ ${Math.abs(change)}%`,
+      className: 'negative-change'
+    };
+  }
+
+  return {
+    text: '→ 0%',
+    className: 'no-change'
+  };
+};
+
+
 // Get number of days in the selected month
 const getDaysInMonth = (month, year) => {
   if (!month || !year) return 31;
@@ -667,30 +704,52 @@ useEffect(() => {
 
 </div>
 
-      {/* KPI Cards */}
-      <section className="summary-section">
+      
+{/* KPI Cards */}
+<section className="summary-section">
 
-        <div className="summary-card">
-          <h3>Total Revenue</h3>
-          <h2>₹{summary.total_revenue.toLocaleString('en-IN')}</h2>
-        </div>
+  <div className="summary-card">
+    <h3>Total Revenue</h3>
+    <h2>₹{summary.total_revenue.toLocaleString('en-IN')}</h2>
+    {getPercentageDisplay('total_revenue') && (
+      <p className={getPercentageDisplay('total_revenue').className}>
+        {getPercentageDisplay('total_revenue').text}
+      </p>
+    )}
+  </div>
 
-        <div className="summary-card">
-          <h3>Total Orders</h3>
-          <h2>{summary.total_orders}</h2>
-        </div>
+  <div className="summary-card">
+    <h3>Total Orders</h3>
+    <h2>{summary.total_orders}</h2>
+    {getPercentageDisplay('total_orders') && (
+      <p className={getPercentageDisplay('total_orders').className}>
+        {getPercentageDisplay('total_orders').text}
+      </p>
+    )}
+  </div>
 
-        <div className="summary-card">
-          <h3>Products Sold</h3>
-          <h2>{summary.total_quantity}</h2>
-        </div>
+  <div className="summary-card">
+    <h3>Products Sold</h3>
+    <h2>{summary.total_quantity}</h2>
+    {getPercentageDisplay('total_quantity') && (
+      <p className={getPercentageDisplay('total_quantity').className}>
+        {getPercentageDisplay('total_quantity').text}
+      </p>
+    )}
+  </div>
 
-        <div className="summary-card">
-          <h3>Average Order Value</h3>
-          <h2>₹{summary.average_order_value.toLocaleString('en-IN')}</h2>
-        </div>
+  <div className="summary-card">
+    <h3>Average Order Value</h3>
+    <h2>₹{summary.average_order_value.toLocaleString('en-IN')}</h2>
+    {getPercentageDisplay('average_order_value') && (
+      <p className={getPercentageDisplay('average_order_value').className}>
+        {getPercentageDisplay('average_order_value').text}
+      </p>
+    )}
+  </div>
 
-      </section>
+</section>
+
 
       {/* Product Revenue Chart */}
       <section className="analytics-section">

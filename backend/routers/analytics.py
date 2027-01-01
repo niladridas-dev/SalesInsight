@@ -4,7 +4,7 @@ from sqlalchemy import func, extract
 
 from database import SessionLocal
 from models import Sale
-from datetime import date
+from datetime import date, timedelta
 from typing import Optional
 
 router = APIRouter(
@@ -24,49 +24,97 @@ def get_db():
 
 
 # GET: Sales Summary with Date Filtering
+
 @router.get("/summary")
 def get_sales_summary(
     start_date: Optional[date] = None,
     end_date: Optional[date] = None,
     db: Session = Depends(get_db)
 ):
-
     if start_date and end_date and start_date > end_date:
         raise HTTPException(
             status_code=400,
             detail="Start date cannot be after end date"
         )
 
-    query = db.query(Sale)
+    def calculate_metrics(query):
+        total_orders = query.with_entities(
+            func.count(Sale.id)
+        ).scalar() or 0
+
+        total_revenue = query.with_entities(
+            func.sum(Sale.revenue)
+        ).scalar() or 0
+
+        total_quantity = query.with_entities(
+            func.sum(Sale.quantity)
+        ).scalar() or 0
+
+        average_order_value = (
+            total_revenue / total_orders if total_orders > 0 else 0
+        )
+
+        return {
+            "total_orders": total_orders,
+            "total_revenue": total_revenue,
+            "total_quantity": total_quantity,
+            "average_order_value": average_order_value
+        }
+
+    # Current period
+    current_query = db.query(Sale)
 
     if start_date:
-        query = query.filter(Sale.sale_date >= start_date)
+        current_query = current_query.filter(
+            Sale.sale_date >= start_date
+        )
 
     if end_date:
-        query = query.filter(Sale.sale_date <= end_date)
+        current_query = current_query.filter(
+            Sale.sale_date <= end_date
+        )
 
-    total_orders = query.with_entities(
-        func.count(Sale.id)
-    ).scalar() or 0
+    current_metrics = calculate_metrics(current_query)
 
-    total_revenue = query.with_entities(
-        func.sum(Sale.revenue)
-    ).scalar() or 0
-
-    total_quantity = query.with_entities(
-        func.sum(Sale.quantity)
-    ).scalar() or 0
-
-    average_order_value = (
-        total_revenue / total_orders if total_orders > 0 else 0
-    )
-
-    return {
-        "total_orders": total_orders,
-        "total_revenue": total_revenue,
-        "total_quantity": total_quantity,
-        "average_order_value": average_order_value
+    result = {
+        **current_metrics,
+        "previous_period": None,
+        "percentage_change": None
     }
+
+    # Previous period comparison
+    if start_date and end_date:
+        period_days = (end_date - start_date).days + 1
+
+        previous_end = start_date - timedelta(days=1)
+        previous_start = previous_end - timedelta(days=period_days - 1)
+
+        previous_query = db.query(Sale).filter(
+            Sale.sale_date >= previous_start,
+            Sale.sale_date <= previous_end
+        )
+
+        previous_metrics = calculate_metrics(previous_query)
+
+        percentage_change = {}
+
+        for metric in current_metrics:
+            previous_value = previous_metrics[metric]
+            current_value = current_metrics[metric]
+
+            if previous_value == 0:
+                percentage_change[metric] = None
+            else:
+                percentage_change[metric] = round(
+                    ((current_value - previous_value) / previous_value) * 100,
+                    2
+                )
+
+        result["previous_period"] = previous_metrics
+        result["percentage_change"] = percentage_change
+
+    return result
+
 
 
 

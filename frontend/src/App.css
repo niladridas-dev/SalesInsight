@@ -726,3 +726,21 @@ table td {
 .export-button:hover {
     opacity: 0.85;
 }
+
+.positive-change {
+    color: #10b981;
+    font-size: 14px;
+    font-weight: 600;
+}
+
+.negative-change {
+    color: #ef4444;
+    font-size: 14px;
+    font-weight: 600;
+}
+
+.no-change {
+    color: #94a3b8;
+    font-size: 14px;
+    font-weight: 600;
+}
