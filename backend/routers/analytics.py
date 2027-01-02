@@ -286,3 +286,64 @@ def get_monthly_revenue(
         for result in results
     ]
 
+# GET: Monthly Revenue Growth
+@router.get("/monthly-growth")
+def get_monthly_revenue_growth(
+    db: Session = Depends(get_db)
+):
+    results = db.query(
+        extract("year", Sale.sale_date).label("year"),
+        extract("month", Sale.sale_date).label("month"),
+        func.sum(Sale.revenue).label("total_revenue")
+    ).filter(
+        Sale.sale_date.isnot(None)
+    ).group_by(
+        extract("year", Sale.sale_date),
+        extract("month", Sale.sale_date)
+    ).order_by(
+        extract("year", Sale.sale_date),
+        extract("month", Sale.sale_date)
+    ).all()
+
+    monthly_data = [
+        {
+            "year": int(result.year),
+            "month": int(result.month),
+            "total_revenue": float(result.total_revenue or 0)
+        }
+        for result in results
+    ]
+
+    growth_data = []
+
+    for i in range(1, len(monthly_data)):
+        current = monthly_data[i]
+        previous = monthly_data[i - 1]
+
+        current_month = current["year"] * 12 + current["month"]
+        previous_month = previous["year"] * 12 + previous["month"]
+
+        if current_month - previous_month != 1:
+            continue
+
+        previous_revenue = previous["total_revenue"]
+        current_revenue = current["total_revenue"]
+
+        if previous_revenue == 0:
+            percentage_change = None
+        else:
+            percentage_change = round(
+                ((current_revenue - previous_revenue) / previous_revenue) * 100,
+                2
+            )
+
+        growth_data.append({
+            "year": current["year"],
+            "month": current["month"],
+            "current_revenue": current_revenue,
+            "previous_revenue": previous_revenue,
+            "percentage_change": percentage_change
+        })
+
+    return growth_data
+
