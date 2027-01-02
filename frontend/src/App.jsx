@@ -561,6 +561,36 @@ useEffect(() => {
     return <h2>Error: {error}</h2>;
   }
 
+// Find the highest-revenue product
+const topProduct = products.length
+  ? products.reduce((highest, item) =>
+      item.total_revenue > highest.total_revenue ? item : highest
+    )
+  : null;
+
+// Find the highest-revenue category
+const topCategory = categories.length
+  ? categories.reduce((highest, item) =>
+      item.total_revenue > highest.total_revenue ? item : highest
+    )
+  : null;
+
+// Find the highest-revenue region
+const topRegion = regions.length
+  ? regions.reduce((highest, item) =>
+      item.total_revenue > highest.total_revenue ? item : highest
+    )
+  : null;
+
+// Calculate revenue contribution percentage
+const getRevenueContribution = (revenue) => {
+  if (!summary || summary.total_revenue === 0) {
+    return 0;
+  }
+
+  return ((revenue / summary.total_revenue) * 100).toFixed(1);
+};
+
   return (
     <div className="dashboard">
 
@@ -744,6 +774,51 @@ useEffect(() => {
     {getPercentageDisplay('average_order_value') && (
       <p className={getPercentageDisplay('average_order_value').className}>
         {getPercentageDisplay('average_order_value').text}
+      </p>
+    )}
+  </div>
+
+</section>
+
+
+{/* Sales Performance Insights */}
+<section className="insights-section">
+
+  <div className="insight-card">
+    <h3>Top Product</h3>
+
+    <h2>{topProduct ? topProduct.product : 'No Data'}</h2>
+
+    {topProduct && (
+      <p>
+        ₹{topProduct.total_revenue.toLocaleString('en-IN')} revenue
+        ({getRevenueContribution(topProduct.total_revenue)}% contribution)
+      </p>
+    )}
+  </div>
+
+  <div className="insight-card">
+    <h3>Top Category</h3>
+
+    <h2>{topCategory ? topCategory.category : 'No Data'}</h2>
+
+    {topCategory && (
+      <p>
+        ₹{topCategory.total_revenue.toLocaleString('en-IN')} revenue
+        ({getRevenueContribution(topCategory.total_revenue)}% contribution)
+      </p>
+    )}
+  </div>
+
+  <div className="insight-card">
+    <h3>Top Region</h3>
+
+    <h2>{topRegion ? topRegion.region : 'No Data'}</h2>
+
+    {topRegion && (
+      <p>
+        ₹{topRegion.total_revenue.toLocaleString('en-IN')} revenue
+        ({getRevenueContribution(topRegion.total_revenue)}% contribution)
       </p>
     )}
   </div>
