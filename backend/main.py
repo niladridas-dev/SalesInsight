@@ -4,7 +4,7 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from database import engine, Base
 import models
-from routers import sales, analytics, upload
+from routers import sales, analytics, upload, authentication
 
 # Create database tables
 Base.metadata.create_all(bind=engine)
@@ -26,6 +26,7 @@ app.add_middleware(
 app.include_router(sales.router)
 app.include_router(analytics.router)
 app.include_router(upload.router)
+app.include_router(authentication.router)
 
 @app.get("/")
 def home():

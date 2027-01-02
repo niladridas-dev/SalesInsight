@@ -2,11 +2,12 @@ from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
 
 from database import SessionLocal
-from models import Sale
+from models import Sale, User
 from schemas import SaleCreate, SaleResponse
+from authentication import get_current_user
+
 from datetime import date
 from typing import Optional
-
 router = APIRouter(
     prefix="/sales",
     tags=["Sales"]
@@ -24,10 +25,15 @@ def get_db():
 
 # CREATE: Add a new sale
 @router.post("/", response_model=SaleResponse)
-def create_sale(sale: SaleCreate, db: Session = Depends(get_db)):
+def create_sale(
+    sale: SaleCreate,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user)
+):
 
     existing_sale = db.query(Sale).filter(
-        Sale.order_id == sale.order_id
+        Sale.order_id == sale.order_id,
+        Sale.business_id == current_user.business_id
     ).first()
 
     if existing_sale:
@@ -38,8 +44,8 @@ def create_sale(sale: SaleCreate, db: Session = Depends(get_db)):
 
     new_sale = Sale(
         **sale.model_dump(),
-        revenue=sale.quantity * sale.price
-        
+        revenue=sale.quantity * sale.price,
+        business_id=current_user.business_id
     )
 
     db.add(new_sale)
@@ -55,7 +61,8 @@ def create_sale(sale: SaleCreate, db: Session = Depends(get_db)):
 def get_sales(
     start_date: Optional[date] = None,
     end_date: Optional[date] = None,
-    db: Session = Depends(get_db)
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user)
 ):
 
     if start_date and end_date and start_date > end_date:
@@ -64,7 +71,9 @@ def get_sales(
             detail="Start date cannot be after end date"
         )
 
-    query = db.query(Sale)
+    query = db.query(Sale).filter(
+        Sale.business_id == current_user.business_id
+    )
 
     if start_date:
         query = query.filter(Sale.sale_date >= start_date)
@@ -81,11 +90,13 @@ def get_sales(
 def update_sale(
     sale_id: int,
     updated_sale: SaleCreate,
-    db: Session = Depends(get_db)
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user)
 ):
 
     sale = db.query(Sale).filter(
-        Sale.id == sale_id
+        Sale.id == sale_id,
+        Sale.business_id == current_user.business_id
     ).first()
 
     if not sale:
@@ -107,10 +118,15 @@ def update_sale(
 
 # DELETE: Delete a sale
 @router.delete("/{sale_id}")
-def delete_sale(sale_id: int, db: Session = Depends(get_db)):
+def delete_sale(
+    sale_id: int,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user)
+):
 
     sale = db.query(Sale).filter(
-        Sale.id == sale_id
+        Sale.id == sale_id,
+        Sale.business_id == current_user.business_id
     ).first()
 
     if not sale:
