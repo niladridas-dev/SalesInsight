@@ -3,7 +3,10 @@ from sqlalchemy.orm import Session
 from sqlalchemy import func, extract
 
 from database import SessionLocal
-from models import Sale
+from models import Sale, User
+from schemas import SaleResponse
+from authentication import get_current_user
+
 from datetime import date, timedelta
 from typing import Optional
 
@@ -29,7 +32,8 @@ def get_db():
 def get_sales_summary(
     start_date: Optional[date] = None,
     end_date: Optional[date] = None,
-    db: Session = Depends(get_db)
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user)
 ):
     if start_date and end_date and start_date > end_date:
         raise HTTPException(
@@ -62,7 +66,9 @@ def get_sales_summary(
         }
 
     # Current period
-    current_query = db.query(Sale)
+    current_query = db.query(Sale).filter(
+    Sale.business_id == current_user.business_id
+)
 
     if start_date:
         current_query = current_query.filter(
@@ -90,9 +96,10 @@ def get_sales_summary(
         previous_start = previous_end - timedelta(days=period_days - 1)
 
         previous_query = db.query(Sale).filter(
-            Sale.sale_date >= previous_start,
-            Sale.sale_date <= previous_end
-        )
+    Sale.business_id == current_user.business_id,
+    Sale.sale_date >= previous_start,
+    Sale.sale_date <= previous_end
+)
 
         previous_metrics = calculate_metrics(previous_query)
 
@@ -123,7 +130,8 @@ def get_sales_summary(
 def get_product_analytics(
     start_date: Optional[date] = None,
     end_date: Optional[date] = None,
-    db: Session = Depends(get_db)
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user)
 ):
 
     if start_date and end_date and start_date > end_date:
@@ -133,9 +141,11 @@ def get_product_analytics(
         )
 
     query = db.query(
-        Sale.product,
-        func.sum(Sale.revenue).label("total_revenue")
-    )
+    Sale.product,
+    func.sum(Sale.revenue).label("total_revenue")
+    ).filter(
+    Sale.business_id == current_user.business_id
+)
 
     if start_date:
         query = query.filter(Sale.sale_date >= start_date)
@@ -164,7 +174,8 @@ def get_product_analytics(
 def get_category_analytics(
     start_date: Optional[date] = None,
     end_date: Optional[date] = None,
-    db: Session = Depends(get_db)
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user)
 ):
 
     if start_date and end_date and start_date > end_date:
@@ -174,9 +185,11 @@ def get_category_analytics(
         )
 
     query = db.query(
-        Sale.category,
-        func.sum(Sale.revenue).label("total_revenue")
-    )
+    Sale.category,
+    func.sum(Sale.revenue).label("total_revenue")
+).filter(
+    Sale.business_id == current_user.business_id
+)
 
     if start_date:
         query = query.filter(Sale.sale_date >= start_date)
@@ -205,7 +218,8 @@ def get_category_analytics(
 def get_region_analytics(
     start_date: Optional[date] = None,
     end_date: Optional[date] = None,
-    db: Session = Depends(get_db)
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user)
 ):
 
     if start_date and end_date and start_date > end_date:
@@ -215,9 +229,11 @@ def get_region_analytics(
         )
 
     query = db.query(
-        Sale.region,
-        func.sum(Sale.revenue).label("total_revenue")
-    )
+    Sale.region,
+    func.sum(Sale.revenue).label("total_revenue")
+).filter(
+    Sale.business_id == current_user.business_id
+)
 
     if start_date:
         query = query.filter(Sale.sale_date >= start_date)
@@ -246,7 +262,8 @@ def get_region_analytics(
 def get_monthly_revenue(
     start_date: Optional[date] = None,
     end_date: Optional[date] = None,
-    db: Session = Depends(get_db)
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user)
 ):
 
     if start_date and end_date and start_date > end_date:
@@ -256,12 +273,13 @@ def get_monthly_revenue(
         )
 
     query = db.query(
-        extract("year", Sale.sale_date).label("year"),
-        extract("month", Sale.sale_date).label("month"),
-        func.sum(Sale.revenue).label("total_revenue")
-    ).filter(
-        Sale.sale_date.isnot(None)
-    )
+    extract("year", Sale.sale_date).label("year"),
+    extract("month", Sale.sale_date).label("month"),
+    func.sum(Sale.revenue).label("total_revenue")
+).filter(
+    Sale.business_id == current_user.business_id,
+    Sale.sale_date.isnot(None)
+)
 
     if start_date:
         query = query.filter(Sale.sale_date >= start_date)
@@ -289,14 +307,16 @@ def get_monthly_revenue(
 # GET: Monthly Revenue Growth
 @router.get("/monthly-growth")
 def get_monthly_revenue_growth(
-    db: Session = Depends(get_db)
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user)
 ):
     results = db.query(
         extract("year", Sale.sale_date).label("year"),
         extract("month", Sale.sale_date).label("month"),
         func.sum(Sale.revenue).label("total_revenue")
     ).filter(
-        Sale.sale_date.isnot(None)
+    Sale.business_id == current_user.business_id,
+    Sale.sale_date.isnot(None)
     ).group_by(
         extract("year", Sale.sale_date),
         extract("month", Sale.sale_date)
