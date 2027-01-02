@@ -5,7 +5,8 @@ from fastapi import APIRouter, UploadFile, File, Depends, HTTPException
 from sqlalchemy.orm import Session
 
 from database import SessionLocal
-from models import Sale
+from models import Sale, User
+from authentication import get_current_user
 from datetime import date
 
 router = APIRouter(
@@ -25,7 +26,8 @@ def get_db():
 @router.post("/csv")
 async def upload_csv(
     file: UploadFile = File(...),
-    db: Session = Depends(get_db)
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user)
 ):
 
     if not file.filename.lower().endswith(".csv"):
@@ -36,9 +38,6 @@ async def upload_csv(
 
     try:
         content = await file.read()
-        print("Uploaded filename:", file.filename)
-        print("Uploaded file size:", len(content))
-        print("Uploaded content:", repr(content[:200]))
         csv_file = io.StringIO(
             content.decode("utf-8-sig")
         )
@@ -103,7 +102,8 @@ async def upload_csv(
                     raise ValueError("Duplicate Order ID in CSV")
 
                 existing = db.query(Sale).filter(
-                    Sale.order_id == order_id
+                    Sale.order_id == order_id,
+                    Sale.business_id == current_user.business_id
                 ).first()
 
                 if existing:
@@ -117,7 +117,8 @@ async def upload_csv(
     price=price,
     region=region,
     sale_date=sale_date,
-    revenue=quantity * price
+    revenue=quantity * price,
+    business_id=current_user.business_id
 )
 
                 db.add(sale)
